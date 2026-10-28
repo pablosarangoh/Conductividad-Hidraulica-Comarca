@@ -33,6 +33,8 @@ library(tidyverse)
 library(DT)
 library(patchwork)
 library(FSA)
+library(rstatix)
+library(ggpubr)
 
 ```
 
@@ -219,7 +221,7 @@ muestras |>
 
 ### Outliers
 
-```{r IQR}
+```{r exclude_outliers_by_IQR}
 
 muestras_filtradas <- muestras |> 
   filter(Tratamiento != "Naturally regenerating") |> 
@@ -230,14 +232,16 @@ muestras_filtradas <- muestras |>
   ) |> 
   ungroup() 
 
+```
+
+```{r median_ks_mm_h}
+
 muestras_filtradas <- muestras_filtradas |>
-  group_by(Tratamiento, Sitio, Profundidad_cm) |>
+  group_by(Propietario, Par, Sitio, Tratamiento, Profundidad_cm) |>
   summarise(
     Ks_mm_h_mediana = median(Ks_mm_h, na.rm = TRUE),
     .groups = "drop"
   )
-
-muestras_filtradas
 
 ```
 
@@ -278,7 +282,7 @@ kruskal.test(
 ### Test Dunn
 
 ```{r dunn_test}
-
+#| include: true
 
 dunn.test::dunn.test(
   x = muestras_filtradas$Ks_mm_h_mediana,
