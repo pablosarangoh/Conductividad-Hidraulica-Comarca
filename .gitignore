@@ -8,6 +8,17 @@
 
 # User-specific files
 .Ruserdata
+*.html
+*.qgz
+*.docx
+*.Rproj
+
+# Carpetas 
+
+bib/
+data/
+img/
+ref/
 
 # Example code in package build process
 *-Ex.R
