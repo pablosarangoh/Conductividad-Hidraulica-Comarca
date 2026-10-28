@@ -1,0 +1,742 @@
+---
+title: "Reporte de la conductividad hidraúlica saturada (Ks) en la Comarca Ngäbe-Buglé"
+author: 
+  - name: Pablo Sarango
+    email: sarangop@si.edu
+    affiliation: 
+      - name: Smithsonian Tropical Research Institute 
+        url: https://striresearch.si.edu/aguasalud/es/home/
+format: 
+  html:
+    toc: true
+    toc-title: Tabla de contenidos
+    number-sections: false
+    theme: cosmo
+    page-layout: full 
+    embed-resources: true
+    self-contained-math: true
+
+
+editor: visual
+execute: 
+  echo: false
+  warning: false
+  include: false
+---
+
+```{r libraries}
+
+# Librerías necesarias para el proyecto
+
+library(readxl)
+library(tidyverse)
+library(DT)
+library(patchwork)
+library(FSA)
+
+```
+
+```{r import_data}
+
+# Ingreso los datos crudos de volumen
+
+muestras <- read_excel("../data/Datos Ks Comarca.xlsx", 
+                    sheet = "Volumen")
+
+# Convierto las columnas al tipo de variable que requiero
+
+muestras <- muestras |>
+  mutate(
+    Propietario = as.factor(Propietario),
+    Par = as.factor(Par),
+    Sitio = as.factor(Sitio),
+    Tratamiento = as.factor(Tratamiento),
+    Profundidad_cm = as.factor(Profundidad_cm),
+    Muestra = as.factor(Muestra),
+    Lectura = as.numeric(Lectura),
+    Volumen_ml = as.numeric(Volumen_ml)
+  )
+
+str(muestras)
+```
+
+```{r import_parameters}
+
+# Creo los parámetros para el cálculo de Ks
+
+parametros <- tibble(
+  Carga_hidraulica_cm = 110,
+  Longitud_cm         = 6,
+  Diametro_interno_cm = 8.5,
+  Area_transversal_cm2= pi * (Diametro_interno_cm/2)^2,
+  Tiempo_lectura_s    = 60
+)
+
+str(parametros)
+```
+
+## Calculo de Ks
+
+Para obtener la conductividad hidráulica satuarada $K_s$ aplicamos la ley de Darcy:
+
+$$
+Q = -K*A*\frac{\Delta{h}}{\Delta{L}}
+$$ {#eq-1}
+
+Donde:
+
+- $Q$: Caudal volumétrico de agua (m³/s).
+
+- $K$: Conductividad hidráulica o coeficiente de permeabilidad (m/s).
+
+- $A$: Área de la sección transversal por la que fluye el agua (m²).
+
+- $\frac{\Delta{h}}{\Delta{L}}$: Gradiente hidráulico ($i$), que es la pérdida de carga ($\Delta{h}$) dividida entre la longitud de infiltración ($\Delta{L}$).
+
+Despejando para obtener $K$:
+
+$$
+K_s = \frac{Q*\Delta{L}}{A*\Delta{h}}
+$$ {#eq-2}
+
+Para ello promediamos el volumen obtenido para cada muestra. Se tomaron 3 volumenes para cada muestra durante 1 min. Con el volumen promedio calculé la conductividad hidráulica en cm/s y mm/h.
+
+```{r formula_ks_mm_h}
+
+# Calculo el volumen promedio para cada una de las muestras
+muestras <- muestras |> 
+  group_by(Propietario, Par, Sitio, Tratamiento, Profundidad_cm, Muestra) |> 
+  summarise(
+    Volumen_promedio_ml = mean(Volumen_ml, na.rm = TRUE),
+    .groups = "drop"
+  ) 
+
+muestras <- muestras |> 
+  mutate(
+    Q_ml_s = Volumen_promedio_ml / parametros$Tiempo_lectura_s,
+    Ks_cm_s = Q_ml_s * parametros$Longitud_cm /
+         (parametros$Area_transversal_cm2 * parametros$Carga_hidraulica_cm),
+    Ks_mm_h = Ks_cm_s * 36000
+  )
+```
+
+## Datos en bruto y valores de Ks en \[cm/s\] y \[mm/h\]
+
+```{r table_ks}
+#| include: true
+
+datatable(
+  muestras,
+  filter = "top")
+```
+
+## Estadísticas
+
+Estadísticas descriptivas para todas las muestras (plantations, degraded, pines).
+
+```{r summary_no_pines}
+
+estadisticas <- muestras |>
+  #filter(Tratamiento != "Pinos") |> 
+  group_by(Tratamiento, Profundidad_cm) |>
+  summarise(
+    n = sum(!is.na(Ks_mm_h)),
+    Media = mean(Ks_mm_h, na.rm = TRUE),
+    Mediana = median(Ks_mm_h, na.rm = TRUE),
+    SD = sd(Ks_mm_h, na.rm = TRUE),          # Corregido: ahora usa Ks_mm_h
+    Minimo = min(Ks_mm_h, na.rm = TRUE),
+    Maximo = max(Ks_mm_h, na.rm = TRUE),
+    Q1 = quantile(Ks_mm_h, 0.25, na.rm = TRUE),
+    Q3 = quantile(Ks_mm_h, 0.75, na.rm = TRUE),
+    IQR = IQR(Ks_mm_h, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  pivot_longer(
+    cols = -c(Tratamiento, Profundidad_cm),
+    names_to = "Estadística",
+    values_to = "Valor"
+  ) |>
+  mutate(
+    Columna = paste(Tratamiento, Profundidad_cm, "cm")
+  ) |>
+  select(Estadística, Columna, Valor)  |> 
+  pivot_wider(
+    names_from = Columna,
+    values_from = Valor
+  )
+
+# Segunda parte: El ordenamiento con niveles idénticos
+estadisticas <- estadisticas |> 
+  mutate(
+    Estadística = factor(
+      Estadística,
+      levels = c(
+        "n", "Minimo", "Q1", "Mediana", "Media", "SD", "Q3", "Maximo", "IQR"
+      )
+    )
+  ) |>
+  arrange(Estadística)
+```
+
+```{r kable_table_estadisticas}
+#| include: true
+
+if (nrow(estadisticas) > 0) {
+  knitr::kable(estadisticas)
+}
+```
+
+### Normalidad
+
+```{r histogram}
+
+muestras |> 
+  group_by(Tratamiento) |> 
+  ggplot(
+    aes(
+      x = Ks_mm_h,
+      fill = Tratamiento
+    )
+  ) +
+  geom_density() +
+  facet_wrap(~ Tratamiento) 
+
+
+```
+
+```{r shapiro_test}
+
+muestras |> 
+  group_by(Tratamiento) |> 
+  summarise(
+    p_value = shapiro.test(Ks_mm_h)$p.value
+  ) |> 
+  ungroup()
+
+# p<0.05 no son normales los datos 
+
+```
+
+### Outliers
+
+```{r IQR}
+
+muestras_filtradas <- muestras |> 
+  filter(Tratamiento != "Naturally regenerating") |> 
+  drop_na(Ks_mm_h) |> 
+  group_by(Tratamiento, Profundidad_cm) |> 
+  filter(
+    !Ks_mm_h %in% boxplot.stats(Ks_mm_h)$out
+  ) |> 
+  ungroup() 
+
+muestras_filtradas <- muestras_filtradas |>
+  group_by(Tratamiento, Sitio, Profundidad_cm) |>
+  summarise(
+    Ks_mm_h_mediana = median(Ks_mm_h, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+muestras_filtradas
+
+```
+
+## ANOVA
+
+```{r residuals_anova}
+
+anova_modelo <- aov(
+  Ks_mm_h_mediana ~ Tratamiento,
+  data = muestras_filtradas
+)
+
+summary(anova_modelo)
+
+```
+
+Los residuos no siguen una distribución normal
+
+```{r normality_test_residuals}
+#| include: true
+
+shapiro.test(anova_modelo$residuals)
+
+```
+
+## Test Kruskal-Wallis
+
+```{r kruskal_test}
+#| include: true
+
+kruskal.test(
+  Ks_mm_h_mediana ~ Tratamiento,
+  data = muestras_filtradas
+)
+
+```
+
+### Test Dunn
+
+```{r dunn_test}
+
+
+dunn.test::dunn.test(
+  x = muestras_filtradas$Ks_mm_h_mediana,
+  g = muestras_filtradas$Tratamiento,
+  method = "holm"
+)
+
+
+
+```
+
+```{r summary_pines}
+
+estadisticas_pinos <- muestras |>
+  filter(Tratamiento == "Pinos") |> 
+  group_by(Tratamiento, Profundidad_cm) |>
+  summarise(
+    n = sum(!is.na(Ks_mm_h)),
+    Media = mean(Ks_mm_h, na.rm = TRUE),
+    Mediana = median(Ks_mm_h, na.rm = TRUE),
+    SD = sd(Ks_mm_h, na.rm = TRUE),          # Corregido: ahora usa Ks_mm_h
+    Minimo = min(Ks_mm_h, na.rm = TRUE),
+    Maximo = max(Ks_mm_h, na.rm = TRUE),
+    Q1 = quantile(Ks_mm_h, 0.25, na.rm = TRUE),
+    Q3 = quantile(Ks_mm_h, 0.75, na.rm = TRUE),
+    IQR = IQR(Ks_mm_h, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  pivot_longer(
+    cols = -c(Tratamiento, Profundidad_cm),
+    names_to = "Estadística",
+    values_to = "Valor"
+  ) |>
+  mutate(
+    Columna = paste(Tratamiento, Profundidad_cm, "cm")
+  ) |>
+  select(Estadística, Columna, Valor)  |> 
+  pivot_wider(
+    names_from = Columna,
+    values_from = Valor
+  )
+
+# Segunda parte: El ordenamiento con niveles idénticos
+estadisticas_pinos <- estadisticas_pinos |> 
+  mutate(
+    Estadística = factor(
+      Estadística,
+      levels = c(
+        "n", "Minimo", "Q1", "Mediana", "Media", "SD", "Q3", "Maximo", "IQR"
+      )
+    )
+  ) |>
+  arrange(Estadística)
+
+estadisticas_pinos
+
+```
+
+## Boxplots
+
+### Por sitio
+
+```{r boxplot_all_treatments}
+muestras |>
+  ggplot(aes(
+    x = Tratamiento,
+    y = Ks_mm_h,
+    fill = Tratamiento
+  )) +
+  geom_boxplot(outlier.shape = NA) +
+  geom_jitter(width = 0.12, alpha = 0.6, size = 1.8) +
+  facet_wrap(~ Profundidad_cm, nrow = 1) +
+  scale_y_log10() +
+  labs(
+    x = "Tratamiento",
+    y = expression(K[s] ~ "(mm/h, escala logarítmica)"),
+    title = "Conductividad hidráulica por tratamiento y profundidad"
+  ) +
+  theme_bw() +
+  theme(legend.position = "none")
+```
+
+```{r boxplot_no_pines}
+muestras |>
+  filter(Tratamiento != "Pinos") |> 
+  ggplot(aes(
+    x = Tratamiento,
+    y = Ks_mm_h,
+    fill = Tratamiento
+  )) +
+  geom_boxplot(outlier.shape = NA) +
+  geom_jitter(width = 0.12, alpha = 0.6, size = 1.8) +
+  facet_wrap(~ Profundidad_cm, nrow = 1) +
+  scale_y_log10() +
+  labs(
+    x = "Tratamiento",
+    y = expression(K[s] ~ "(mm/h, escala logarítmica)"),
+    title = "Conductividad hidráulica por tratamiento y profundidad"
+  ) +
+  theme_bw() +
+  theme(legend.position = "none")
+```
+
+```{r boxplot_pines}
+#| eval: false
+
+muestras |>
+  filter(Tratamiento == "Pinos") |> 
+  ggplot(aes(
+    x = Tratamiento,
+    y = Ks_mm_h,
+  )) +
+  geom_boxplot() +
+  geom_jitter(width = 0.12, alpha = 0.6, size = 1.8) +
+  facet_wrap(~ Profundidad_cm, nrow = 1) +
+  scale_y_log10() +
+  labs(
+    x = "Tratamiento",
+    y = expression(K[s] ~ "(mm/h, escala logarítmica)"),
+    title = "Conductividad hidráulica por profundidad de pinos"
+  ) +
+  theme_bw() +
+  theme(legend.position = "none")
+```
+
+```{r}
+
+# Exclude the pine forest treatment
+datos_filtrados <- muestras |>
+  filter(Tratamiento != "Pines")
+
+# Generate one plot for each pair
+graficos <- datos_filtrados |>
+  distinct(Par) |>
+  pull(Par) |>
+  map(\(par_actual) {
+    
+    datos_par <- datos_filtrados |>
+      filter(Par == par_actual)
+    
+    propietario_actual <- datos_par |>
+      pull(Propietario) |>
+      first()
+    
+    ggplot(datos_par, aes(
+      x = Sitio,
+      y = Ks_mm_h,
+      fill = Tratamiento
+    )) +
+      geom_boxplot(
+        staplewidth = 0.2,
+        colour = "black",
+        linewidth = 0.5
+      ) +
+      scale_fill_manual(
+        values = c(
+          "Plantations" = "#4c956c", 
+          "Degraded" = "#FEFEE3"
+        )
+      ) +
+      facet_wrap(~ Profundidad_cm, nrow = 1) +
+      scale_y_log10() +
+      labs(
+        x = "Land Use",
+        y = "Ks (mm/h)",
+        title = paste("Owner:", propietario_actual)
+      ) +
+      theme_bw() +
+      theme(legend.position = "none")
+  })
+
+# Display the first plot
+graficos[[6]]
+```
+
+```{r}
+# Order of owners and corresponding pine forests
+orden_pinos <- tibble(
+  Propietario = c(
+    "Gabriel Mendoza",
+    "Gloria Paulino",
+    "Ismael Santos",
+    "Leon Santos",
+    "Mauro Perez",
+    "Modesto Rodriguez"
+  ),
+  Sitio_pinos = c(
+    "Bosque Pino Monjas",
+    "Bosque Pino Epitafio Batata",
+    "Bosque Pino Simon",
+    "Bosque Pino Escuela",
+    "Bosque Pino Pedro",
+    "Bosque Pino Peñon"
+  )
+)
+
+# Exclude pine forests from the original pair data
+datos_filtrados <- muestras |>
+  
+  filter(
+    !as.character(Propietario) %in% orden_pinos$Sitio_pinos
+  )
+
+# Generate one plot for each pair
+graficos <- datos_filtrados |>
+  distinct(Par) |>
+  pull(Par) |>
+  map(\(par_actual) {
+
+    # Data for the current pair
+    datos_par <- datos_filtrados |>
+      filter(as.character(Par) == as.character(par_actual))
+
+    # Identify the owner
+    propietario_actual <- datos_par |>
+      pull(Propietario) |>
+      as.character() |>
+      first()
+
+    # Identify the corresponding pine forest
+    sitio_pino <- orden_pinos |>
+      filter(Propietario == propietario_actual) |>
+      pull(Sitio_pinos)
+
+    # Retrieve pine forest data using the Propietario column
+    datos_pino <- muestras |>
+      filter(as.character(Propietario) %in% sitio_pino) |>
+      mutate(Tratamiento = "Pines")
+
+    # Combine pair data and pine forest data
+    datos_grafico <- bind_rows(
+      datos_par,
+      datos_pino
+    ) |>
+     mutate(Tratamiento = fct_relevel(Tratamiento, 
+                                   "Plantations", 
+                                   "Degraded",
+                                   "Pines")) 
+    
+    
+  #   datos_grafico <- datos_grafico |>
+  # group_by(Tratamiento, Profundidad_cm) |>
+  # filter(
+  #   Ks_mm_h >= quantile(Ks_mm_h, 0.25, na.rm = TRUE) -
+  #     1.5 * IQR(Ks_mm_h, na.rm = TRUE),
+  #   Ks_mm_h <= quantile(Ks_mm_h, 0.75, na.rm = TRUE) +
+  #     1.5 * IQR(Ks_mm_h, na.rm = TRUE)
+  # ) |>
+  # ungroup()
+
+    # Create plot
+    ggplot(
+      datos_grafico,
+      aes(
+        x = Tratamiento,
+        y = Ks_mm_h,
+        fill = Tratamiento
+      )
+    ) +
+      geom_boxplot(
+        staplewidth = 0.2,
+        colour = "black",
+        linewidth = 0.5
+      ) +
+      scale_fill_manual(
+        values = c(
+          "Plantations" = "#4c956c",
+          "Degraded" = "#FEFEE3",
+          "Pines" = "#457b9d"
+        )
+      ) +
+      facet_wrap(
+        ~ Profundidad_cm, 
+        nrow = 1,
+        labeller = labeller(
+          Profundidad_cm = c(
+            "6" = "0 – 6 cm",
+            "12" = "6 – 12 cm"))) +
+     scale_y_log10(
+  breaks = c(1, 10, 100, 1000)
+) +
+#coord_cartesian(ylim = c(1, 1000)) +
+      labs(
+        x = "Land Use",
+        y = "Ks (mm/h)",
+        title = paste("Owner:", propietario_actual)
+      ) +
+      theme_bw() +
+      theme(
+        legend.position = "none",
+        axis.text.x = element_text(
+          angle = 45,
+          hjust = 1
+        )
+      )
+  })
+
+
+```
+
+```{r graphics_by_site_log_scale}
+#| include: true
+#| fig-width: 24
+#| fig-height: 16
+
+graficos <- map(graficos, \(p) {
+  p +
+    labs(x = NULL) +
+    theme(
+      text = element_text(size = 23),
+      plot.title = element_text(size = 24),
+      plot.subtitle = element_text(size = 22),
+      axis.title = element_text(size = 22),
+      axis.text = element_text(size = 20),
+      strip.text = element_text(size = 21)
+    )
+})
+
+wrap_plots(graficos, nrow = 2, ncol = 3) +
+  plot_annotation(
+    title = "Conductividad Hidráulica Saturada (Ks) - Escala Logarítmica",
+    subtitle = "Comparación por uso de suelo y profundidad",
+    theme = theme(
+      plot.title = element_text(size = 30, face = "bold"),
+      plot.subtitle = element_text(size = 25)
+    )
+  )
+```
+
+```{r graphics_by_site_linear_scale}
+#| include: true
+#| fig-width: 24
+#| fig-height: 16
+#| fig-column: page-right
+
+graficos <- map(graficos, \(p) {
+  p + scale_y_continuous(
+    limits = c(0, 800),
+    breaks = seq(0, 800, by = 200)
+  ) +
+  theme(
+      text = element_text(size = 23),
+      plot.title = element_text(size = 24),
+      plot.subtitle = element_text(size = 22),
+      axis.title = element_text(size = 22),
+      axis.text = element_text(size = 20),
+      strip.text = element_text(size = 21)
+    )
+})
+
+wrap_plots(graficos, nrow = 2, ncol = 3) +
+  plot_annotation(
+    title = "Conductividad Hidráulica Saturada (Ks) - Escala Lineal",
+    subtitle = "Comparación por uso de suelo y profundidad",
+    theme = theme(
+      plot.title = element_text(size = 30, face = "bold"),
+      plot.subtitle = element_text(size = 25)
+    )
+  )
+
+```
+
+### Por Tratamiento
+
+```{r graphics_by_treatment_log_scale}
+#| include: true
+
+
+muestras |> 
+  mutate(Tratamiento = fct_relevel(Tratamiento, 
+                                   "Plantations", 
+                                   "Degraded",
+                                   "Pines")) |> 
+  ggplot(
+    aes(
+      x = Tratamiento, 
+      y = Ks_mm_h, 
+      fill = Tratamiento
+    )) +
+  geom_boxplot(
+    staplewidth = 0.2,
+    colour = "black",
+    linewidth = 0.5
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Plantations" = "#4c956c",
+      "Degraded" = "#FEFEE3",
+      "Pines" = "#457b9d"
+    )) +
+  scale_y_log10() +
+  facet_wrap(
+    ~ Profundidad_cm,
+    nrow = 1,
+    labeller = labeller(
+      Profundidad_cm = c("6" = "0 – 6 cm", "12" = "6 – 12 cm"))) +
+  labs(
+    x = "Land Use",
+    y = "Ks (mm/h)",
+    title = "Conductividad Hidráulica Saturada (Ks) - Escala Logarítmica",
+    subtitle = "Comparación por uso de suelo y profundidad",
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(face = "bold"),
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    ))
+
+
+```
+
+```{r graphics_by_treatment_linear_scale}
+#| include: true
+
+
+muestras |> 
+  mutate(Tratamiento = fct_relevel(Tratamiento, 
+                                   "Plantations", 
+                                   "Degraded",
+                                   "Pines")) |> 
+  ggplot(
+    aes(
+      x = Tratamiento, 
+      y = Ks_mm_h, 
+      fill = Tratamiento
+    )) +
+  geom_boxplot(
+    staplewidth = 0.2,
+    colour = "black",
+    linewidth = 0.5
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Plantations" = "#4c956c",
+      "Degraded" = "#FEFEE3",
+      "Pines" = "#457b9d"
+    )) +
+  facet_wrap(
+    ~ Profundidad_cm,
+    nrow = 1,
+    labeller = labeller(
+      Profundidad_cm = c("6" = "0 – 6 cm", "12" = "6 – 12 cm"))) +
+  labs(
+    x = "Land Use",
+    y = "Ks (mm/h)",
+    title = "Conductividad Hidráulica Saturada (Ks) - Escala Lineal",
+    subtitle = "Comparación por uso de suelo y profundidad",
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(face = "bold"),
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    ))
+
+```
