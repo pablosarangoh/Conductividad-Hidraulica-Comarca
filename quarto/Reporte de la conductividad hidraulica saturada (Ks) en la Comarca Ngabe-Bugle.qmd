@@ -186,9 +186,10 @@ estadisticas <- estadisticas |>
 if (nrow(estadisticas) > 0) {
   knitr::kable(estadisticas)
 }
+
 ```
 
-### Normalidad
+Normalidad
 
 ```{r histogram}
 
@@ -219,7 +220,7 @@ muestras |>
 
 ```
 
-### Outliers
+Outilers
 
 ```{r exclude_outliers_by_IQR}
 
@@ -259,7 +260,7 @@ comparaciones
 
 ```
 
-## ANOVA
+ANOVA
 
 ```{r residuals_anova}
 
@@ -272,7 +273,6 @@ summary(anova_modelo)
 
 ```
 
-Los residuos no siguen una distribución normal
 
 ```{r normality_test_residuals}
 #| include: true
@@ -281,7 +281,7 @@ shapiro.test(anova_modelo$residuals)
 
 ```
 
-## Test Kruskal-Wallis
+Test Kruskal-Wallis
 
 ```{r kruskal_test}
 #| include: true
@@ -293,7 +293,7 @@ kruskal.test(
 
 ```
 
-### Test Dunn
+Test Dunn
 
 ```{r dunn_test}
 #| include: true
@@ -306,6 +306,59 @@ dunn.test::dunn.test(
 
 
 
+```
+
+Comparar Plantations vs Degraded para cada profundidad
+
+```{r pared_comparison}
+
+
+comparacion_pareada <- muestras_filtradas |>
+  filter(Tratamiento %in% c("Plantations", "Degraded")) |>
+  select(Par, Profundidad_cm, Tratamiento, Ks_mm_h_mediana) |>
+  pivot_wider(
+    names_from = Tratamiento,
+    values_from = Ks_mm_h_mediana
+  ) |>
+  filter(!is.na(Plantations), !is.na(Degraded))
+
+comparacion_pareada
+
+resultados <- muestras_filtradas |>
+  filter(Tratamiento %in% c("Plantations", "Degraded")) |>
+  group_by(Profundidad_cm) |>
+  wilcox_test(
+    Ks_mm_h_mediana ~ Tratamiento,
+    paired = FALSE,
+    exact = FALSE
+  ) |>
+  adjust_pvalue(method = "holm") |>
+  add_significance("p.adj")
+
+resultados
+
+```
+
+```{r}
+
+comparacion_pareada |>
+  group_by(Profundidad_cm) |>
+  summarise(
+    mediana_Plantations = median(Plantations, na.rm = TRUE),
+    mediana_Degraded = median(Degraded, na.rm = TRUE),
+    diferencia = median(Plantations - Degraded, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+```
+
+```{r}
+comparacion_pareada |>
+  mutate(
+    diferencia = Plantations - Degraded
+  ) |>
+  select(Par, Profundidad_cm, Plantations, Degraded, diferencia) |>
+  arrange(Profundidad_cm, Par)
 ```
 
 ```{r summary_pines}
@@ -661,8 +714,7 @@ wrap_plots(graficos, nrow = 2, ncol = 3) +
 
 ### Por Tratamiento
 
-```{r graphics_by_treatment_log_scale}
-#| include: true
+```{r graphics_by_treatment_log_scale_signficance}
 
 # Calcular la posición de las llaves de significancia
 comparaciones <- comparaciones |>
@@ -775,6 +827,54 @@ ggplot(muestras_filtradas,
 
 
 ```
+
+```{r graphics_by_treatment_log_scale}
+
+muestras |> 
+  mutate(Tratamiento = fct_relevel(Tratamiento, 
+                                   "Plantations", 
+                                   "Degraded",
+                                   "Pines")) |> 
+  ggplot(
+    aes(
+      x = Tratamiento, 
+      y = Ks_mm_h, 
+      fill = Tratamiento
+    )) +
+  geom_boxplot(
+    staplewidth = 0.2,
+    colour = "black",
+    linewidth = 0.5
+  ) +
+  scale_y_log10()
+  scale_fill_manual(
+    values = c(
+      "Plantations" = "#4c956c",
+      "Degraded" = "#FEFEE3",
+      "Pines" = "#457b9d"
+    )) +
+  facet_wrap(
+    ~ Profundidad_cm,
+    nrow = 1,
+    labeller = labeller(
+      Profundidad_cm = c("6" = "0 – 6 cm", "12" = "6 – 12 cm"))) +
+  labs(
+    x = "Land Use",
+    y = "Ks (mm/h)",
+    title = "Conductividad Hidráulica Saturada (Ks) - Escala Logarítmica",
+    subtitle = "Comparación por uso de suelo y profundidad",
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(face = "bold"),
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    ))
+
+```
+
 
 ```{r graphics_by_treatment_linear_scale}
 #| include: true
