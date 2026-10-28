@@ -42,7 +42,7 @@ library(ggpubr)
 
 # Ingreso los datos crudos de volumen
 
-muestras <- read_excel("../data/Datos Ks Comarca.xlsx", 
+muestras <- read_excel("../data/xlsx/Raw_data_volume_comarca.xlsx", 
                     sheet = "Volumen")
 
 # Convierto las columnas al tipo de variable que requiero
@@ -242,6 +242,20 @@ muestras_filtradas <- muestras_filtradas |>
     Ks_mm_h_mediana = median(Ks_mm_h, na.rm = TRUE),
     .groups = "drop"
   )
+
+```
+
+```{r dunn_test}
+
+comparaciones <- muestras_filtradas |>
+  group_by(Profundidad_cm) |>
+  dunn_test(
+    Ks_mm_h_mediana ~ Tratamiento,
+    p.adjust.method = "holm"
+  ) |>
+  add_significance("p.adj")
+
+comparaciones
 
 ```
 
