@@ -62,24 +62,6 @@ $$ {#eq-2}
 
 Para ello promediamos el volumen obtenido para cada muestra. Se tomaron 3 volumenes para cada muestra durante 1 min. Con el volumen promedio calculé la conductividad hidráulica en cm/s y mm/h.
 
-```{r formula_ks_mm_h}
-
-# Calculo el volumen promedio para cada una de las muestras
-muestras <- muestras |> 
-  group_by(Propietario, Par, Sitio, Tratamiento, Profundidad_cm, Muestra) |> 
-  summarise(
-    Volumen_promedio_ml = mean(Volumen_ml, na.rm = TRUE),
-    .groups = "drop"
-  ) 
-
-muestras <- muestras |> 
-  mutate(
-    Q_ml_s = Volumen_promedio_ml / parametros$Tiempo_lectura_s,
-    Ks_cm_s = Q_ml_s * parametros$Longitud_cm /
-         (parametros$Area_transversal_cm2 * parametros$Carga_hidraulica_cm),
-    Ks_mm_h = Ks_cm_s * 36000
-  )
-```
 
 ## Datos en bruto y valores de Ks en \[cm/s\] y \[mm/h\]
 
