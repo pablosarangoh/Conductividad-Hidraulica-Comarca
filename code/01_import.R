@@ -49,4 +49,13 @@ str(parametros)
 
 
 
+# save import data  -------------------------------------------------------
+
+saveRDS(
+  list(
+    muestras <- muestras,
+    parametros <- parametros
+  ),
+  "data/rds/datos_importados.rds"
+)
 
