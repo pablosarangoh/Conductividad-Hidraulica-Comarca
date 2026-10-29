@@ -29,11 +29,6 @@ muestras <- muestras |>
     Volumen_ml = as.numeric(Volumen_ml)
   )
 
-# Seria bueno poner un data dictionary para que la gente entienda mis variables 
-str(muestras)
-
-# import parameters -------------------------------------------------------
-
 
 # Creo los parámetros para el cálculo de Ks
 
@@ -44,10 +39,6 @@ parametros <- tibble(
   Area_transversal_cm2= pi * (Diametro_interno_cm/2)^2, # Area del cilindro muestreador
   Tiempo_lectura_s    = 60
 )
-
-str(parametros)
-
-
 
 # save import data  -------------------------------------------------------
 
