@@ -77,58 +77,6 @@ datatable(
 
 Estadísticas descriptivas para todas las muestras (plantations, degraded, pines).
 
-```{r summary_no_pines}
-
-estadisticas <- muestras |>
-  #filter(Tratamiento != "Pinos") |> 
-  group_by(Tratamiento, Profundidad_cm) |>
-  summarise(
-    n = sum(!is.na(Ks_mm_h)),
-    Media = mean(Ks_mm_h, na.rm = TRUE),
-    Mediana = median(Ks_mm_h, na.rm = TRUE),
-    SD = sd(Ks_mm_h, na.rm = TRUE),          # Corregido: ahora usa Ks_mm_h
-    Minimo = min(Ks_mm_h, na.rm = TRUE),
-    Maximo = max(Ks_mm_h, na.rm = TRUE),
-    Q1 = quantile(Ks_mm_h, 0.25, na.rm = TRUE),
-    Q3 = quantile(Ks_mm_h, 0.75, na.rm = TRUE),
-    IQR = IQR(Ks_mm_h, na.rm = TRUE),
-    .groups = "drop"
-  ) |>
-  pivot_longer(
-    cols = -c(Tratamiento, Profundidad_cm),
-    names_to = "Estadística",
-    values_to = "Valor"
-  ) |>
-  mutate(
-    Columna = paste(Tratamiento, Profundidad_cm, "cm")
-  ) |>
-  select(Estadística, Columna, Valor)  |> 
-  pivot_wider(
-    names_from = Columna,
-    values_from = Valor
-  )
-
-# Segunda parte: El ordenamiento con niveles idénticos
-estadisticas <- estadisticas |> 
-  mutate(
-    Estadística = factor(
-      Estadística,
-      levels = c(
-        "n", "Minimo", "Q1", "Mediana", "Media", "SD", "Q3", "Maximo", "IQR"
-      )
-    )
-  ) |>
-  arrange(Estadística)
-```
-
-```{r kable_table_estadisticas}
-#| include: true
-
-if (nrow(estadisticas) > 0) {
-  knitr::kable(estadisticas)
-}
-
-```
 
 Normalidad
 
