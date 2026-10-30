@@ -20,11 +20,11 @@ estadisticas <- muestras |>
   group_by(Tratamiento, Profundidad_cm) |>
   summarise(
     n = sum(!is.na(Ks_mm_h)),
-    Media = mean(Ks_mm_h, na.rm = TRUE),
-    Mediana = median(Ks_mm_h, na.rm = TRUE),
+    Avg = mean(Ks_mm_h, na.rm = TRUE),
+    Median = median(Ks_mm_h, na.rm = TRUE),
     SD = sd(Ks_mm_h, na.rm = TRUE),
-    Minimo = min(Ks_mm_h, na.rm = TRUE),
-    Maximo = max(Ks_mm_h, na.rm = TRUE),
+    Min = min(Ks_mm_h, na.rm = TRUE),
+    Max = max(Ks_mm_h, na.rm = TRUE),
     Q1 = quantile(Ks_mm_h, 0.25, na.rm = TRUE),
     Q3 = quantile(Ks_mm_h, 0.75, na.rm = TRUE),
     IQR = IQR(Ks_mm_h, na.rm = TRUE),
@@ -47,8 +47,8 @@ estadisticas <- muestras |>
     Estadística = factor(
       Estadística,
       levels = c(
-        "n", "Minimo", "Q1", "Mediana", "Media",
-        "SD", "Q3", "Maximo", "IQR"
+        "n", "Min", "Q1", "Median", "Avg",
+        "SD", "Q3", "Max", "IQR"
       )
     )
   ) |>
