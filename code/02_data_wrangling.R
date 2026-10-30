@@ -1,3 +1,4 @@
+
 # libraries ---------------------------------------------------------------
 
 if (!require("pacman")) install.packages("pacman")
@@ -48,7 +49,8 @@ saveRDS(
   "data/rds/02_data_wrangling.rds"
 )
 
-# create_variable_dictionary ----------------------------------------------
+
+# create_labels_for_variable_dictionary -----------------------------------
 
 # Etiquetas para los datos de las muestras
 
@@ -69,6 +71,7 @@ label(muestras$Ks_mm_h) <- "Saturated hydraulic conductivity converted to millim
 units(muestras$Ks_mm_h) <- "mm/h"
 
 # Etiquetas para los datos de los parametros 
+
 label(parametros$Carga_hidraulica_cm) <- "Hydraulic head difference between the water inlet and outlet reference levels."
 units(parametros$Carga_hidraulica_cm) <- "cm"
 label(parametros$Longitud_cm) <- "Length of the soil core used in the hydraulic conductivity calculation."
@@ -81,12 +84,14 @@ label(parametros$Tiempo_lectura_s) <- "Time required to measure the water volume
 units(parametros$Tiempo_lectura_s) <- "s"
 
 
-# Crear el diccionario de variables
+# create_variable_dictionary ----------------------------------------------
 
 variables_dictionary_muestras <- contents(muestras)
 variables_dictionary_parametros <- contents(parametros)
 
-# Exportarlo como html
+
+# export_variable_dictionaries --------------------------------------------
+
 
 # Muestras
 cat(
