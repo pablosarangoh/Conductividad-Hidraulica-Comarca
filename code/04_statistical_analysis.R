@@ -93,3 +93,15 @@ comparaciones <- muestras_filtradas |>
 
 comparaciones
 
+
+# export_data -------------------------------------------------------------
+
+saveRDS(
+  list(
+    muestras <- muestras,
+    muestras_filtradas <- muestras_filtradas,
+    comparaciones <- comparaciones
+  ),
+  "data/rds/04_statistical_analysis.rds"
+)
+
