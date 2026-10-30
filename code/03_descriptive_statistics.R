@@ -107,6 +107,6 @@ saveRDS(
   list(
     estadisticas_gt <- estadisticas_gt
   ),
-  "data/rds/03_statistics.rds"
+  "data/rds/03_descriptive_statistics.rds"
 )
 
