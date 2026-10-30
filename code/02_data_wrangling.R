@@ -37,6 +37,17 @@ muestras <- muestras |>
     Ks_mm_h = Ks_cm_s * 36000
   )
 
+
+
+# export_data -------------------------------------------------------------
+
+saveRDS(
+  list(
+    muestras <- muestras
+    ),
+  "data/rds/data_procesada.rds"
+)
+
 # create_variable_dictionary ----------------------------------------------
 
 # Etiquetas para los datos de las muestras
