@@ -11,3 +11,19 @@ data <- readRDS(
 )
 
 muestras  <- data[[1]]
+
+
+
+# normality_test ----------------------------------------------------------
+
+muestras |> 
+  group_by(Tratamiento) |> 
+  summarise(
+    p_value = shapiro.test(Ks_mm_h)$p.value
+  ) |> 
+  ungroup()
+
+# p<0.05 los datos no siguen una distribucion normal 
+
+
+

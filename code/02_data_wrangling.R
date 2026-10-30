@@ -10,7 +10,7 @@ options(prType = 'html')
 # import_data -------------------------------------------------------------
 
 data <- readRDS(
-  "data/rds/datos_importados.rds"
+  "data/rds/01_import.rds"
 )
 
 muestras  <- data[[1]]
