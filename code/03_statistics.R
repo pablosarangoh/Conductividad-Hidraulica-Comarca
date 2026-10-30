@@ -8,7 +8,7 @@ pacman::p_load(
 # import_data -------------------------------------------------------------
 
 data <- readRDS(
-  "data/rds/data_procesada.rds"
+  "data/rds/02_data_wrangling.rds"
 )
 
 muestras <- data[[1]]
@@ -99,3 +99,14 @@ estadisticas_gt <- estadisticas |>
   )
 
 estadisticas_gt
+
+
+# export_statistics -------------------------------------------------------
+
+saveRDS(
+  list(
+    estadisticas_gt <- estadisticas_gt
+  ),
+  "data/rds/03_statistics.rds"
+)
+

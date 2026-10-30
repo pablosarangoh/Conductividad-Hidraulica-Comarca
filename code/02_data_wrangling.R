@@ -45,7 +45,7 @@ saveRDS(
   list(
     muestras <- muestras
     ),
-  "data/rds/data_procesada.rds"
+  "data/rds/02_data_wrangling.rds"
 )
 
 # create_variable_dictionary ----------------------------------------------

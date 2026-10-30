@@ -47,6 +47,6 @@ saveRDS(
     muestras <- muestras,
     parametros <- parametros
   ),
-  "data/rds/datos_importados.rds"
+  "data/rds/01_import.rds"
 )
 
