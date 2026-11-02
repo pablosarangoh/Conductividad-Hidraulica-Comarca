@@ -20,7 +20,7 @@ muestras <- read_excel("data/xlsx/Raw_data_volume_comarca.xlsx",
 muestras <- muestras |>
   mutate(
     Propietario = as.factor(Propietario),
-    Par = as.factor(Par),
+    Par = as.numeric(Par),
     Sitio = as.factor(Sitio),
     Tratamiento = as.factor(Tratamiento),
     Profundidad_cm = as.factor(Profundidad_cm),
