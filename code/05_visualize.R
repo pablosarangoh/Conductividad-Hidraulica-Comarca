@@ -40,7 +40,8 @@ muestras_viz <- muestras |>
                               "Pines") 
   )
 
-# create_graphics ---------------------------------------------------------
+# boxplot_structure -------------------------------------------------------
+
 
 boxplots <- function(escala = "log") {
   
@@ -60,15 +61,29 @@ boxplots <- function(escala = "log") {
         first()
       
       p <- ggplot(datos_par,
-                  aes(x = Tratamiento, y = Ks_mm_h, fill = Tratamiento)) +
-        geom_boxplot(colour = "black", linewidth = 0.5) +
-        facet_wrap(~Profundidad_cm, nrow = 1) +
-        scale_fill_manual(values = c(
+                  aes(
+                    x = Tratamiento, 
+                    y = Ks_mm_h, 
+                    fill = Tratamiento)) +
+        geom_boxplot(
+          colour = "black", 
+          linewidth = 0.5) +
+        facet_wrap(~ Profundidad_cm, 
+                   nrow = 1,
+                   labeller = labeller(
+                     Profundidad_cm = c(
+                       "6" = "0 – 6 cm",
+                       "12" = "6 – 12 cm"))) +
+        scale_fill_manual(
+          values = c(
           "Plantations" = "#4c956c",
           "Degraded" = "#FEFEE3",
           "Pines" = "#457b9d"
         )) +
-        labs(title = nombre, x = NULL, y = "Ks (mm/h)") +
+        labs(
+          title = nombre, 
+          x = NULL, 
+          y = "Ks (mm/h)") +
         theme_bw() + 
         theme(
           text = element_text(size = 23),
@@ -76,8 +91,12 @@ boxplots <- function(escala = "log") {
           plot.subtitle = element_text(size = 22),
           axis.title = element_text(size = 22),
           axis.text = element_text(size = 20),
-          strip.text = element_text(size = 21)
-        ) +
+          strip.text = element_text(size = 21), 
+          legend.position = "none",
+          axis.text.x = element_text(
+            angle = 45,
+            hjust = 1
+          )) +
         theme(legend.position = "none") 
       
       if (escala == "log") p <- p + scale_y_log10()
@@ -85,11 +104,25 @@ boxplots <- function(escala = "log") {
       p
     })
   
-  wrap_plots(boxplot_estructura, nrow = 2, ncol = 3)
+  wrap_plots(boxplot_estructura, nrow = 2, ncol = 3) +
+    plot_annotation(
+      subtitle = "Comparación por uso de suelo y profundidad",
+      theme = theme(
+        plot.title = element_text(size = 30, face = "bold"),
+        plot.subtitle = element_text(size = 25)
+      ))
 }
 
-# plot_graphs -------------------------------------------------------------
+
+# plot_boxplots -----------------------------------------------------------
+
+# Escala lograrítmica
 
 boxplots("log") + 
-  plot_annotation(title = "Ks - Escala logarítmica")
+  plot_annotation(title = "Conductividad Hidráulica Saturada (Ks) - Escala Logarítmica")
 
+
+# Escala lograrítmica
+
+boxplots("lineal") + 
+  plot_annotation(title = "Conductividad Hidráulica Saturada (Ks) - Escala Linela")
