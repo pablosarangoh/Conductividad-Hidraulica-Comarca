@@ -42,70 +42,54 @@ muestras_viz <- muestras |>
 
 # create_graphics ---------------------------------------------------------
 
-
-grafico <- muestras_viz |>
+boxplots <- function(escala = "log") {
   
-  # Obtener los datos para cada Par que contiene todos los tratamientos para ese par
-  
-  filter(!is.na(Par)) |>
-  distinct(Par) |>
-  arrange(Par) |>
-  pull(Par) |>
-  map(\(par_actual) {
-    
-    datos_par <- muestras_viz |>
-      filter(Par == par_actual)
-    
-    nombre_propietario <- datos_par |>
-      filter(Tratamiento != "Pines") |>
-      pull(Propietario) |>
-      unique() |>
-      first()
-  
-    
-  # Crear el grafico 
-    ggplot(
-      datos_par,
-      aes(x = Tratamiento, y = Ks_mm_h, fill = Tratamiento)
-    ) +
-      geom_boxplot(
-        colour = "black",
-        linewidth = 0.5
-      ) +
-      facet_wrap(
-        ~ Profundidad_cm,
-        nrow = 1,
-        labeller = labeller(
-          Profundidad_cm = c(
-            "6" = "0–6 cm",
-            "12" = "6–12 cm"
-          )
-        )
-      ) +
-      scale_fill_manual(
-        values = c(
+  boxplot_estructura <- muestras_viz |>
+    filter(!is.na(Par)) |>
+    distinct(Par) |>
+    arrange(Par) |>
+    pull(Par) |>
+    map(\(par_actual) {
+      
+      datos_par <- muestras_viz |>
+        filter(Par == par_actual)
+      
+      nombre <- datos_par |>
+        filter(Tratamiento != "Pines") |>
+        pull(Propietario) |>
+        first()
+      
+      p <- ggplot(datos_par,
+                  aes(x = Tratamiento, y = Ks_mm_h, fill = Tratamiento)) +
+        geom_boxplot(colour = "black", linewidth = 0.5) +
+        facet_wrap(~Profundidad_cm, nrow = 1) +
+        scale_fill_manual(values = c(
           "Plantations" = "#4c956c",
           "Degraded" = "#FEFEE3",
           "Pines" = "#457b9d"
-        )
-      ) +
-      scale_y_log10() +
-      labs(
-        title = paste("Pair", nombre_propietario),
-        x = "Land Use",
-        y = "Ks (mm/h)"
-      ) +
-      theme_bw() +
-      theme(
-        legend.position = "none",
-        axis.text.x = element_text(
-          angle = 45,
-          hjust = 1
-        ),
-        plot.title = element_text(
-          hjust = 0.5,
-          face = "bold"
-        )
-      )
-  })
+        )) +
+        labs(title = nombre, x = NULL, y = "Ks (mm/h)") +
+        theme_bw() + 
+        theme(
+          text = element_text(size = 23),
+          plot.title = element_text(size = 24),
+          plot.subtitle = element_text(size = 22),
+          axis.title = element_text(size = 22),
+          axis.text = element_text(size = 20),
+          strip.text = element_text(size = 21)
+        ) +
+        theme(legend.position = "none") 
+      
+      if (escala == "log") p <- p + scale_y_log10()
+      
+      p
+    })
+  
+  wrap_plots(boxplot_estructura, nrow = 2, ncol = 3)
+}
+
+# plot_graphs -------------------------------------------------------------
+
+boxplots("log") + 
+  plot_annotation(title = "Ks - Escala logarítmica")
 
