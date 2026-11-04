@@ -4,7 +4,8 @@
 if (!require("pacman")) install.packages("pacman")
 pacman::p_load(
   tidyverse,
-  patchwork)
+  patchwork,
+  ggpubr)
 
 # import_data -------------------------------------------------------------
 
@@ -42,6 +43,11 @@ muestras_viz <- muestras |>
 
 # boxplot_structure -------------------------------------------------------
 
+my_comparisons <- list(
+  c("Plantations", "Degraded"),
+  c("Plantations", "Pines"),
+  c("Degraded", "Pines")
+)
 
 boxplots <- function(escala = "log") {
   
@@ -70,10 +76,22 @@ boxplots <- function(escala = "log") {
           linewidth = 0.5) +
         facet_wrap(~ Profundidad_cm, 
                    nrow = 1,
+                   scales = "free_y",
                    labeller = labeller(
                      Profundidad_cm = c(
                        "6" = "0 – 6 cm",
                        "12" = "6 – 12 cm"))) +
+        
+        stat_compare_means(
+          comparisons = my_comparisons,
+          method.args = list(exact = FALSE),
+          p.adjust.method = "holm"
+        ) +
+        stat_compare_means(
+          method = "kruskal.test",
+          label.y = max(datos_par$Ks_mm_h, na.rm = TRUE) * 1.5
+        ) +
+      
         scale_fill_manual(
           values = c(
           "Plantations" = "#4c956c",
@@ -126,3 +144,75 @@ boxplots("log") +
 
 boxplots("lineal") + 
   plot_annotation(title = "Conductividad Hidráulica Saturada (Ks) - Escala Linela")
+
+
+
+# boxplots_by_treatment ---------------------------------------------------
+
+
+muestras_filtradas <- muestras_filtradas |> 
+  mutate(
+    Tratamiento = fct_relevel(Tratamiento, 
+                              "Degraded",
+                              "Plantations",
+                              "Pines") 
+  )
+
+
+ggboxplot(
+  muestras_filtradas,
+  x = "Tratamiento", 
+  y = "Ks_mm_h_mediana"
+) +
+  stat_compare_means()
+
+
+
+ggplot(
+  muestras_filtradas,
+  aes(
+    x = Tratamiento,
+    y = Ks_mm_h_mediana,
+    fill = Tratamiento
+  )
+) +
+  geom_boxplot(
+    staplewidth = 0.2,
+    colour = "black",
+    linewidth = 0.5
+  ) +
+  
+  scale_fill_manual(
+    values = c(
+      "Plantations" = "#4c956c",
+      "Degraded" = "#FEFEE3",
+      "Pines" = "#457b9d"
+    )) +
+  
+  scale_x_discrete(drop = FALSE) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0.02, 0.12))
+  ) +
+  #scale_y_log10() +
+  facet_wrap(
+    ~ Profundidad_cm,
+    nrow = 1,
+    labeller = labeller(
+      Profundidad_cm = c("6" = "0 – 6 cm", "12" = "6 – 12 cm"))) +
+  labs(
+    x = "Land Use",
+    y = "Ks (mm/h)",
+    title = "Saturated hydraulic conductivity by land use",
+    subtitle = "Site-level medians by soil depth"
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(face = "bold"),
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    ))
+
+
+
