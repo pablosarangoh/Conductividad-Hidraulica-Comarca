@@ -14,6 +14,24 @@ data <- readRDS(
 muestras <- data[[1]]
 
 
+
+# descriptive_statistics_total --------------------------------------------
+
+estadisticas_totales <- muestras |> 
+  summarise(
+    n = sum(!is.na(Ks_mm_h)),
+    Avg = mean(Ks_mm_h, na.rm = TRUE),
+    Median = median(Ks_mm_h, na.rm = TRUE),
+    SD = sd(Ks_mm_h, na.rm = TRUE),
+    Min = min(Ks_mm_h, na.rm = TRUE),
+    Max = max(Ks_mm_h, na.rm = TRUE),
+    Q1 = quantile(Ks_mm_h, 0.25, na.rm = TRUE),
+    Q3 = quantile(Ks_mm_h, 0.75, na.rm = TRUE),
+    IQR = IQR(Ks_mm_h, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+
 # descriptive_statistics --------------------------------------------------
 
 estadisticas <- muestras |>
