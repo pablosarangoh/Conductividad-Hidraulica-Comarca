@@ -38,7 +38,21 @@ muestras <- muestras |>
     Ks_mm_h = Ks_cm_s * 36000
   )
 
-
+muestras <- muestras |> 
+  mutate(
+    Tratamiento = fct_relevel(Tratamiento,  # Cambiar el orden de los factores de tratamiento
+                              "Degraded",
+                              "Plantations",
+                              "Naturally regenerating",
+                              "Pines"),
+    Tratamiento = fct_recode(  # Abreviar los factores de tratamientos 
+      Tratamiento,
+      D = "Degraded",
+      PT = "Plantations",
+      NG = "Naturally regenerating",
+      PP = "Pines"
+  ))
+  
 
 # export_data -------------------------------------------------------------
 

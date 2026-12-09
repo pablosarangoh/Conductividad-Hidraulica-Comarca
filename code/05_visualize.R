@@ -21,11 +21,10 @@ comparaciones  <- data[[3]] # Resultados de test de Dunn
 
 # format_data -------------------------------------------------------------
 
-
 muestras_viz <- muestras |> 
   mutate(
     Par = as.numeric(as.character(Par)),
-    Par = case_when(
+    Par = case_when(  # Añadir cada plantacion de pino a un plot del proyecto para comparar
       Propietario == "Bosque Pino Monjas" ~ 1,
       Propietario == "Bosque Pino Simon" ~ 2,
       Propietario == "Bosque Pino Epitafio Batata" ~ 3,
@@ -33,19 +32,8 @@ muestras_viz <- muestras |>
       Propietario == "Bosque Pino Pedro" ~ 5,
       Propietario == "Bosque Pino Escuela" ~ 6,
       TRUE ~ Par
-    ), 
-    Tratamiento = fct_relevel(Tratamiento, 
-                              "Degraded",
-                              "Plantations",
-                              "Naturally regenerating",
-                              "Pines"),
-    Tratamiento = fct_recode(
-      Tratamiento,
-      D = "Degraded",
-      PT = "Plantations",
-      NG = "Naturally regenerating",
-      PP = "Pines"
-  ))
+    )
+  )
 
 my_comparisons <- list(
   c("Plantations", "Degraded"),
@@ -55,7 +43,8 @@ my_comparisons <- list(
 
 
 
-# boxplots_function_by_depth_and_treatment --------------------------------
+# boxplot_function_by_sites_treatment_and_depth_vs_Ks ---------------------
+
 
 boxplots <- function(escala = "log") {
   
@@ -182,16 +171,6 @@ ggsave(
 
 # boxplots_by_treatment ---------------------------------------------------
 
-
-muestras_filtradas <- muestras_filtradas |> 
-  mutate(
-    Tratamiento = fct_relevel(Tratamiento, 
-                              "Degraded",
-                              "Plantations",
-                              "Pines") 
-  )
-
-
 ggboxplot(
   muestras_filtradas,
   x = "Tratamiento", 
@@ -215,12 +194,13 @@ ggplot(
     linewidth = 0.5
   ) +
   
-  scale_fill_manual(
+  scale_fill_manual( # Pintar los boxplots con los siguientes colores 
     values = c(
-      "Plantations" = "#4c956c",
-      "Degraded" = "#FEFEE3",
-      "Pines" = "#457b9d"
-    )) +
+      "D"  = "#FEFEE3",
+      "PT" = "#4c956c",
+      "PP" = "#457b9d"
+    )
+  )  +
   
   scale_x_discrete(drop = FALSE) +
   scale_y_continuous(

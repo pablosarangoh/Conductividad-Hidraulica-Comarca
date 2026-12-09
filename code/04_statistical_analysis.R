@@ -29,7 +29,7 @@ muestras <- muestras |>
 # eliminate_factor --------------------------------------------------------
 
 muestras_filtradas <- muestras |> 
-  filter(Tratamiento != "Naturally regenerating") |> 
+  filter(Tratamiento != "NG") |> 
   droplevels()
 
 levels(muestras_filtradas$Tratamiento)
