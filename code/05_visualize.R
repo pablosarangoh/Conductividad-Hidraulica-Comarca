@@ -180,7 +180,7 @@ ggboxplot(
 
 
 
-ggplot(
+plotcito <- ggplot(
   muestras_filtradas,
   aes(
     x = Tratamiento,
@@ -202,30 +202,33 @@ ggplot(
     )
   )  +
   
-  scale_x_discrete(drop = FALSE) +
-  scale_y_continuous(
-    expand = expansion(mult = c(0.02, 0.12))
-  ) +
-  #scale_y_log10() +
+  scale_y_log10() +
   facet_wrap(
     ~ Profundidad_cm,
     nrow = 1,
     labeller = labeller(
-      Profundidad_cm = c("6" = "0 – 6 cm", "12" = "6 – 12 cm"))) +
+      Profundidad_cm = c(
+        "6" = "0 – 6 cm", 
+        "12" = "6 – 12 cm"))) +
   labs(
     x = "Land Use",
-    y = "Ks (mm/h)",
+    y = "Ks (mm/h) - Log Scale",
     title = "Saturated hydraulic conductivity by land use",
     subtitle = "Site-level medians by soil depth"
   ) +
   theme_bw() +
   theme(
     legend.position = "none",
-    plot.title = element_text(face = "bold"),
-    axis.text.x = element_text(
-      angle = 45,
-      hjust = 1
-    ))
+    plot.title = element_text(face = "bold")
+    )
 
+
+ggsave(
+  filename = "img/plot_boxplot_treatment_and_depth_vs_Ks_scale_log.png", 
+  plot     = plotcito,                             
+  width    = 16,                            
+  height   = 9,                             
+  dpi      = 300                             
+)
 
 
