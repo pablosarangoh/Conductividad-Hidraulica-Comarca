@@ -147,25 +147,30 @@ boxplots <- function(escala = "log") {
 
 # plot_boxplots -----------------------------------------------------------
 
-# Escala lograrítmica
+log <- boxplots("log")  # Plotear en escala logaritmica 
+linear <- boxplots("linear")  # Plotear en escala lineal
 
-log <- boxplots("log")
 
-log
 
+# export_plots ------------------------------------------------------------
+
+# Escala logarítima
 ggsave(
-  filename = "img/log.png",  # nombre del archivo
-  plot     = log,                             # objeto ggplot
-  width    = 16,                            # ancho en pulgadas
-  height   = 9,                             # alto en pulgadas
-  dpi      = 300                             # resolución (alta para publicaciones)
+  filename = "img/plot_boxplot_treatment_and_depth_vs_Ks_scale_log10.png", 
+  plot     = log,                             
+  width    = 16,                            
+  height   = 9,                             
+  dpi      = 300                             
 )
 
-
-# Escala lograrítmica
-
-boxplots("lineal") + 
-  plot_annotation(title = "Conductividad Hidráulica Saturada (Ks) - Escala Linela")
+# Escala lineal
+ggsave(
+  filename = "img/plot_boxplot_treatment_and_depth_vs_Ks_scale_lineal.png", 
+  plot     = linear,                             
+  width    = 16,                            
+  height   = 9,                             
+  dpi      = 300                             
+)
 
 
 
