@@ -128,7 +128,7 @@ estadisticas_gt <- estadisticas |>
   ) |>
   fmt_number(
     columns = where(is.numeric),
-    decimals = 2
+    decimals = 1
   ) |>
   tab_header(
     title = "Summary statistics",
