@@ -38,10 +38,14 @@ muestras_viz <- muestras |>
                               "Degraded",
                               "Plantations",
                               "Naturally regenerating",
-                              "Pines") 
-  )
-
-# boxplot_structure -------------------------------------------------------
+                              "Pines"),
+    Tratamiento = fct_recode(
+      Tratamiento,
+      D = "Degraded",
+      PT = "Plantations",
+      NG = "Naturally regenerating",
+      PP = "Pines"
+  ))
 
 my_comparisons <- list(
   c("Plantations", "Degraded"),
@@ -49,86 +53,95 @@ my_comparisons <- list(
   c("Degraded", "Pines")
 )
 
+
+
+# boxplots_function_by_depth_and_treatment --------------------------------
+
 boxplots <- function(escala = "log") {
   
-  boxplot_estructura <- muestras_viz |>
-    filter(!is.na(Par)) |>
-    distinct(Par) |>
-    arrange(Par) |>
-    pull(Par) |>
-    map(\(par_actual) {
+  boxplot <- muestras_viz |> 
+    distinct(Par) |>  # Imprimir el código numérico de cada sitio
+    arrange(Par) |>  # Ordenar los números de mayor a menor
+    pull(Par) |>  # Obtener un vector con los números ordenados
+    map(\(Par_actual) {  # Aplicar una función anónima con argumento Par_actual
       
-      datos_par <- muestras_viz |>
-        filter(Par == par_actual)
+      ### DATA 
+      datos_pareados <- muestras_viz |> 
+        filter(Par == Par_actual)  # Filtrar por número de Par actual
       
-      nombre <- datos_par |>
-        filter(Tratamiento != "Pines") |>
-        pull(Propietario) |>
-        first()
-      
-      p <- ggplot(datos_par,
-                  aes(
-                    x = Tratamiento, 
-                    y = Ks_mm_h, 
-                    fill = Tratamiento)) +
-        geom_boxplot(
-          colour = "black", 
-          linewidth = 0.5) +
-        facet_wrap(~ Profundidad_cm, 
-                   nrow = 1,
-                   scales = "free_y",
-                   labeller = labeller(
-                     Profundidad_cm = c(
-                       "6" = "0 – 6 cm",
-                       "12" = "6 – 12 cm"))) +
+      ### MAPPING 
+      plot <- ggplot(  # Crear el ggplot: Tratamiento vs Ks (mm/h)
+        datos_pareados,
+        aes(
+          x = Tratamiento,
+          y = Ks_mm_h,
+          fill = Tratamiento
+        )
+      ) +
         
-        stat_compare_means(
-          comparisons = my_comparisons,
-          method.args = list(exact = FALSE),
-          p.adjust.method = "holm"
-        ) +
-        stat_compare_means(
-          method = "kruskal.test",
-          label.y = max(datos_par$Ks_mm_h, na.rm = TRUE) * 1.5
-        ) +
-      
-        scale_fill_manual(
+        ### LAYERS 
+        geom_boxplot() +  # Crear el objeto boxplot
+        
+        ### SCALES
+        scale_fill_manual( # Pintar los boxplots con los siguientes colores 
           values = c(
-          "Plantations" = "#4c956c",
-          "Degraded" = "#FEFEE3",
-          "Pines" = "#457b9d"
-        )) +
-        labs(
-          title = nombre, 
-          x = NULL, 
-          y = "Ks (mm/h)") +
-        theme_bw() + 
+            "D"  = "#FEFEE3",
+            "PT" = "#4c956c",
+            "NG" = "#B9A7D8",
+            "PP" = "#457b9d"
+          )
+        ) +
+        
+        labs( # Añadir los ejes a los gráficos 
+          x = NULL,
+          y = "Ks (mm/h)"
+        ) +
+        
+        ### FACETS 
+        facet_wrap( # Dividir el boxplot por profundidad uno junto al otro
+          ~ Profundidad_cm,
+          nrow = 1,
+          labeller = labeller( # Cambiar el título de profundidades de cada subplot 
+            Profundidad_cm = c(
+              "6" = "0 – 6 cm",
+              "12" = "6 – 12 cm"
+            )
+          )
+        ) +
+        
+        ### theme 
+        theme_bw() +  # Aplicar el tema blanco y negro 
         theme(
-          text = element_text(size = 23),
-          plot.title = element_text(size = 24),
-          plot.subtitle = element_text(size = 22),
-          axis.title = element_text(size = 22),
-          axis.text = element_text(size = 20),
-          strip.text = element_text(size = 21), 
-          legend.position = "none",
-          axis.text.x = element_text(
-            angle = 45,
-            hjust = 1
-          )) +
-        theme(legend.position = "none") 
+          legend.position = "none"  # Quitar la leyenda de los gráficos
+        )
       
-      if (escala == "log") p <- p + scale_y_log10()
+      if (escala == "log") {  # Cambiar la escala del gráficos 
+        plot <- plot + scale_y_log10()
+      }
       
-      p
+      plot 
+      
     })
   
-  wrap_plots(boxplot_estructura, nrow = 2, ncol = 3) +
-    plot_annotation(
-      subtitle = "Comparación por uso de suelo y profundidad",
-      theme = theme(
-        plot.title = element_text(size = 30, face = "bold"),
-        plot.subtitle = element_text(size = 25)
-      ))
+  wrap_plots(  # Dibujar los gráficos en 3 filas y 2 columnas
+    boxplot, 
+    nrow = 3,
+    ncol = 2
+  ) +
+    
+    theme(  # Separar las columnas 
+      plot.margin = margin(
+        t = 10,
+        r = 30,
+        b = 10,
+        l = 60
+      )
+    ) +
+    
+    plot_annotation(  # Colocar una anotación en la parte superior izquierda 
+      tag_levels = "A"
+    )
+  
 }
 
 
@@ -136,8 +149,17 @@ boxplots <- function(escala = "log") {
 
 # Escala lograrítmica
 
-boxplots("log") + 
-  plot_annotation(title = "Conductividad Hidráulica Saturada (Ks) - Escala Logarítmica")
+log <- boxplots("log")
+
+log
+
+ggsave(
+  filename = "img/log.png",  # nombre del archivo
+  plot     = log,                             # objeto ggplot
+  width    = 16,                            # ancho en pulgadas
+  height   = 9,                             # alto en pulgadas
+  dpi      = 300                             # resolución (alta para publicaciones)
+)
 
 
 # Escala lograrítmica
