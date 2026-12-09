@@ -59,6 +59,13 @@ my_comparisons <- list(
 
 boxplots <- function(escala = "log") {
   
+  y_label <- if (escala == "log") {  # Definir una etiqueta para el eje Y dependiendo de la escala
+    "Ks (mm/h) - Log Scale"
+  } else {
+    "Ks (mm/h) - Linear Scale"
+  }
+  
+  
   boxplot <- muestras_viz |> 
     distinct(Par) |>  # Imprimir el código numérico de cada sitio
     arrange(Par) |>  # Ordenar los números de mayor a menor
@@ -94,7 +101,7 @@ boxplots <- function(escala = "log") {
         
         labs( # Añadir los ejes a los gráficos 
           x = NULL,
-          y = "Ks (mm/h)"
+          y = y_label
         ) +
         
         ### FACETS 
@@ -109,7 +116,7 @@ boxplots <- function(escala = "log") {
           )
         ) +
         
-        ### theme 
+        ### THEME 
         theme_bw() +  # Aplicar el tema blanco y negro 
         theme(
           legend.position = "none"  # Quitar la leyenda de los gráficos
@@ -151,12 +158,11 @@ log <- boxplots("log")  # Plotear en escala logaritmica
 linear <- boxplots("linear")  # Plotear en escala lineal
 
 
-
 # export_plots ------------------------------------------------------------
 
 # Escala logarítima
 ggsave(
-  filename = "img/plot_boxplot_treatment_and_depth_vs_Ks_scale_log10.png", 
+  filename = "img/plot_boxplot_by_sites_treatment_and_depth_vs_Ks_scale_log10.png", 
   plot     = log,                             
   width    = 16,                            
   height   = 9,                             
@@ -165,7 +171,7 @@ ggsave(
 
 # Escala lineal
 ggsave(
-  filename = "img/plot_boxplot_treatment_and_depth_vs_Ks_scale_lineal.png", 
+  filename = "img/plot_boxplot_by_sites_treatment_and_depth_vs_Ks_scale_linear.png", 
   plot     = linear,                             
   width    = 16,                            
   height   = 9,                             
