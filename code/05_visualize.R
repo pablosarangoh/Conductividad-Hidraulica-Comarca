@@ -108,7 +108,12 @@ boxplots <- function(escala = "log") {
         ### THEME 
         theme_bw() +  # Aplicar el tema blanco y negro 
         theme(
-          legend.position = "none"  # Quitar la leyenda de los gráficos
+          legend.position = "none",  # Quitar la leyenda de los gráficos
+            axis.text.x = element_text(size = 14),  # Grupos en eje X
+            axis.text.y = element_text(size = 14),  # Valores eje Y
+            axis.title.x = element_text(size = 16), # Título eje X
+            axis.title.y = element_text(size = 16), # Título eje Y
+            strip.text = element_text(size = 16)   # Facets (0–6 cm, 6–12 cm)
         )
       
       if (escala == "log") {  # Cambiar la escala del gráficos 
@@ -179,6 +184,16 @@ ggboxplot(
   stat_compare_means()
 
 
+segmentos <- data.frame(
+  Profundidad_cm = c(6, 12, 12),
+  x = c(2, 1, 2),
+  xend = c(3, 3, 3),
+  y = c(1500, 900, 1500),
+  yend = c(1500, 900, 1500),
+  label = c("**", "*", "*"),
+  y_text = c(1700, 1100, 1700)
+)
+
 
 plotcito <- ggplot(
   muestras_filtradas,
@@ -210,17 +225,47 @@ plotcito <- ggplot(
       Profundidad_cm = c(
         "6" = "0 – 6 cm", 
         "12" = "6 – 12 cm"))) +
+  
+  geom_segment(
+    data = segmentos,
+    aes(
+      x = x,
+      xend = xend,
+      y = y,
+      yend = yend
+    ),
+    inherit.aes = FALSE
+  ) +
+  
+  geom_text(
+    data = segmentos,
+    aes(
+      x = (x + xend) / 2,
+      y = y_text,
+      label = label
+    ),
+    inherit.aes = FALSE,
+    size = 8
+  ) +
+  
   labs(
-    x = "Land Use",
+    x = NULL,
     y = "Ks (mm/h) - Log Scale",
-    title = "Saturated hydraulic conductivity by land use",
-    subtitle = "Site-level medians by soil depth"
+    title = NULL,
+    subtitle = NULL
   ) +
   theme_bw() +
   theme(
     legend.position = "none",
-    plot.title = element_text(face = "bold")
+    plot.title = element_text(face = "bold"),
+      axis.text.x = element_text(size = 14),  # Grupos en eje X
+      axis.text.y = element_text(size = 14),  # Valores eje Y
+      axis.title.x = element_text(size = 16), # Título eje X
+      axis.title.y = element_text(size = 16), # Título eje Y
+      strip.text = element_text(size = 16)   # Facets (0–6 cm, 6–12 cm)
     )
+
+plotcito
 
 
 ggsave(
